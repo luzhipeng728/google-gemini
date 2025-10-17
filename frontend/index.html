@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Google OAuth 账号管理</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+    }
+
+    .header p {
+      font-size: 1.1rem;
+      opacity: 0.9;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+    }
+
+    .add-account-section {
+      margin-bottom: 30px;
+    }
+
+    .add-account-section h2 {
+      color: #333;
+      margin-bottom: 20px;
+      font-size: 1.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      color: #555;
+      font-weight: 500;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border-color 0.3s;
+    }
+
+    .form-group input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: inline-block;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-secondary {
+      background: #6c757d;
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background: #5a6268;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #c82333;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .auth-step {
+      display: none;
+      animation: fadeIn 0.3s;
+    }
+
+    .auth-step.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .auth-url-box {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      border-left: 4px solid #667eea;
+    }
+
+    .auth-url-box p {
+      margin-bottom: 10px;
+      color: #555;
+      font-weight: 500;
+    }
+
+    .auth-url-box a {
+      color: #667eea;
+      word-break: break-all;
+      text-decoration: none;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .auth-url-box a:hover {
+      text-decoration: underline;
+    }
+
+    .copy-btn {
+      background: #28a745;
+      color: white;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .copy-btn:hover {
+      background: #218838;
+    }
+
+    .accounts-list h2 {
+      color: #333;
+      margin-bottom: 20px;
+      font-size: 1.5rem;
+    }
+
+    .account-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      transition: transform 0.2s;
+    }
+
+    .account-item:hover {
+      transform: translateX(5px);
+      background: #e9ecef;
+    }
+
+    .account-info {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .account-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: #667eea;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 1.2rem;
+    }
+
+    .account-avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+    }
+
+    .account-details h3 {
+      color: #333;
+      margin-bottom: 5px;
+    }
+
+    .account-details p {
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    .account-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .alert {
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .alert.show {
+      display: block;
+      animation: slideDown 0.3s;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .alert-success {
+      background: #d4edda;
+      color: #155724;
+      border-left: 4px solid #28a745;
+    }
+
+    .alert-error {
+      background: #f8d7da;
+      color: #721c24;
+      border-left: 4px solid #dc3545;
+    }
+
+    .alert-info {
+      background: #d1ecf1;
+      color: #0c5460;
+      border-left: 4px solid #17a2b8;
+    }
+
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 1s linear infinite;
+      vertical-align: middle;
+      margin-left: 10px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+    }
+
+    .empty-state svg {
+      width: 80px;
+      height: 80px;
+      margin-bottom: 20px;
+      opacity: 0.5;
+    }
+
+    .step-indicator {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .step {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #e0e0e0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: #666;
+    }
+
+    .step.active {
+      background: #667eea;
+      color: white;
+    }
+
+    .step.completed {
+      background: #28a745;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔐 Google OAuth 账号管理</h1>
+      <p>轻松管理您的 Google Cloud 授权账号</p>
+    </div>
+
+    <div id="alert" class="alert"></div>
+
+    <div class="card add-account-section">
+      <h2>➕ 添加新账号</h2>
+
+      <!-- 步骤 1: 输入账号名称 -->
+      <div id="step1" class="auth-step active">
+        <div class="form-group">
+          <label for="accountName">账号名称</label>
+          <input
+            type="text"
+            id="accountName"
+            placeholder="请输入自定义账号名称，例如：my-google-account"
+            autocomplete="off"
+          />
+        </div>
+        <button class="btn btn-primary" onclick="generateAuthUrl()">
+          生成授权链接
+        </button>
+      </div>
+
+      <!-- 步骤 2: 显示授权链接 -->
+      <div id="step2" class="auth-step">
+        <div class="step-indicator">
+          <div class="step completed">1</div>
+          <div class="step active">2</div>
+          <div class="step">3</div>
+        </div>
+
+        <div class="auth-url-box">
+          <p>📋 请访问以下链接进行授权：</p>
+          <a id="authUrl" href="#" target="_blank"></a>
+          <button class="copy-btn" onclick="copyAuthUrl()">📋 复制链接</button>
+        </div>
+
+        <div class="form-group">
+          <label for="authCode">授权码</label>
+          <input
+            type="text"
+            id="authCode"
+            placeholder="授权后，将获得的授权码粘贴到这里"
+            autocomplete="off"
+          />
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+          <button class="btn btn-primary" onclick="completeAuth()">
+            完成授权
+          </button>
+          <button class="btn btn-secondary" onclick="resetForm()">
+            取消
+          </button>
+        </div>
+      </div>
+
+      <!-- 步骤 3: 授权成功 -->
+      <div id="step3" class="auth-step">
+        <div class="step-indicator">
+          <div class="step completed">1</div>
+          <div class="step completed">2</div>
+          <div class="step completed">3</div>
+        </div>
+
+        <div style="text-align: center; padding: 20px;">
+          <div style="font-size: 4rem;">✅</div>
+          <h3 style="color: #28a745; margin: 15px 0;">授权成功！</h3>
+          <p style="color: #666;">账号已成功添加到列表</p>
+          <button class="btn btn-primary" onclick="resetForm(); loadAccounts();" style="margin-top: 20px;">
+            继续添加账号
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card accounts-list">
+      <h2>📋 已授权账号列表</h2>
+      <div id="accountsList">
+        <div class="empty-state">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+          </svg>
+          <p>暂无已授权账号</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:3001/api';
+    let currentSessionId = null;
+
+    // 页面加载时获取账号列表
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAccounts();
+    });
+
+    // 显示提示消息
+    function showAlert(message, type = 'info') {
+      const alert = document.getElementById('alert');
+      alert.className = `alert alert-${type} show`;
+      alert.textContent = message;
+
+      setTimeout(() => {
+        alert.classList.remove('show');
+      }, 5000);
+    }
+
+    // 切换步骤
+    function showStep(stepNumber) {
+      document.querySelectorAll('.auth-step').forEach(step => {
+        step.classList.remove('active');
+      });
+      document.getElementById(`step${stepNumber}`).classList.add('active');
+    }
+
+    // 重置表单
+    function resetForm() {
+      document.getElementById('accountName').value = '';
+      document.getElementById('authCode').value = '';
+      currentSessionId = null;
+      showStep(1);
+    }
+
+    // 生成授权链接
+    async function generateAuthUrl() {
+      const accountName = document.getElementById('accountName').value.trim();
+
+      if (!accountName) {
+        showAlert('请输入账号名称', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/auth/init`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ accountName }),
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          currentSessionId = result.data.sessionId;
+          const authUrlElement = document.getElementById('authUrl');
+          authUrlElement.href = result.data.authUrl;
+          authUrlElement.textContent = result.data.authUrl;
+
+          showStep(2);
+          showAlert('授权链接已生成，请点击链接进行授权', 'success');
+        } else {
+          showAlert(result.error || '生成授权链接失败', 'error');
+        }
+      } catch (error) {
+        console.error('生成授权链接失败:', error);
+        showAlert('网络错误，请确保后端服务正在运行', 'error');
+      }
+    }
+
+    // 复制授权链接
+    function copyAuthUrl() {
+      const authUrl = document.getElementById('authUrl').textContent;
+      navigator.clipboard.writeText(authUrl).then(() => {
+        showAlert('授权链接已复制到剪贴板', 'success');
+      });
+    }
+
+    // 完成授权
+    async function completeAuth() {
+      const authCode = document.getElementById('authCode').value.trim();
+
+      if (!authCode) {
+        showAlert('请输入授权码', 'error');
+        return;
+      }
+
+      if (!currentSessionId) {
+        showAlert('会话已过期，请重新生成授权链接', 'error');
+        resetForm();
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/auth/complete`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            sessionId: currentSessionId,
+            authCode: authCode,
+          }),
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showStep(3);
+          showAlert(`账号 ${result.data.accountName} 授权成功！`, 'success');
+        } else {
+          showAlert(result.error || '授权失败', 'error');
+        }
+      } catch (error) {
+        console.error('完成授权失败:', error);
+        showAlert('网络错误，请稍后重试', 'error');
+      }
+    }
+
+    // 加载账号列表
+    async function loadAccounts() {
+      try {
+        const response = await fetch(`${API_BASE}/accounts`);
+        const result = await response.json();
+
+        const accountsList = document.getElementById('accountsList');
+
+        if (result.success && result.data.length > 0) {
+          accountsList.innerHTML = result.data.map(account => `
+            <div class="account-item">
+              <div class="account-info">
+                <div class="account-avatar">
+                  ${account.picture ?
+                    `<img src="${account.picture}" alt="${account.name}">` :
+                    account.name ? account.name.charAt(0).toUpperCase() : '?'
+                  }
+                </div>
+                <div class="account-details">
+                  <h3>${account.accountName}</h3>
+                  <p>${account.email}</p>
+                  <p style="font-size: 0.8rem; color: #999;">
+                    添加于: ${new Date(account.createdAt).toLocaleString('zh-CN')}
+                  </p>
+                </div>
+              </div>
+              <div class="account-actions">
+                <button class="btn btn-secondary" onclick="refreshToken('${account.accountName}')">
+                  🔄 刷新
+                </button>
+                <button class="btn btn-danger" onclick="deleteAccount('${account.accountName}')">
+                  🗑️ 删除
+                </button>
+              </div>
+            </div>
+          `).join('');
+        } else {
+          accountsList.innerHTML = `
+            <div class="empty-state">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+              </svg>
+              <p>暂无已授权账号</p>
+            </div>
+          `;
+        }
+      } catch (error) {
+        console.error('加载账号列表失败:', error);
+        showAlert('无法连接到后端服务', 'error');
+      }
+    }
+
+    // 刷新 Token
+    async function refreshToken(accountName) {
+      if (!confirm(`确定要刷新账号 ${accountName} 的 Token 吗？`)) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/accounts/${accountName}/refresh`, {
+          method: 'POST',
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showAlert('Token 刷新成功', 'success');
+        } else {
+          showAlert(result.error || 'Token 刷新失败', 'error');
+        }
+      } catch (error) {
+        console.error('刷新 Token 失败:', error);
+        showAlert('网络错误，请稍后重试', 'error');
+      }
+    }
+
+    // 删除账号
+    async function deleteAccount(accountName) {
+      if (!confirm(`确定要删除账号 ${accountName} 吗？此操作不可恢复！`)) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/accounts/${accountName}`, {
+          method: 'DELETE',
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showAlert('账号已删除', 'success');
+          loadAccounts();
+        } else {
+          showAlert(result.error || '删除账号失败', 'error');
+        }
+      } catch (error) {
+        console.error('删除账号失败:', error);
+        showAlert('网络错误，请稍后重试', 'error');
+      }
+    }
+  </script>
+</body>
+</html>
